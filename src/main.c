@@ -97,8 +97,18 @@ int main(void)
         if (length > 0 && line[length - 1] == '\n')
             line[length - 1] = '\0';
 
-        /* Stage 1: input is read and discarded for now. */
+        char **argv = NULL;
+        int argc = parse_line(line, &argv);
         free(line);
+        if (argc < 0)
+            continue;
+        if (argc == 0)
+            continue;
+
+        int status = run_builtin(argv);
+        if (status == -1)
+            fprintf(stderr, "minishell: %s: command not found\n", argv[0]);
+        free_argv(argv);
     }
 
     return 0;

@@ -7,4 +7,21 @@
  */
 char *get_cwd(void);
 
+/*
+ * Split a line into a NULL-terminated argument vector, honouring single and
+ * double quotes. On success returns the argument count and stores the vector
+ * in *argv_out (NULL when the count is 0). Returns -1 on syntax or allocation
+ * error. The caller releases the vector with free_argv().
+ */
+int parse_line(const char *line, char ***argv_out);
+
+/* Free an argument vector returned by parse_line(). */
+void free_argv(char **argv);
+
+/*
+ * Run a built-in command. Returns the command's exit status, or -1 if argv[0]
+ * is not a built-in.
+ */
+int run_builtin(char **argv);
+
 #endif /* MINISHELL_H */

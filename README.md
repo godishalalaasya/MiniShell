@@ -7,7 +7,7 @@ A simplified Unix shell written in C, built to learn how processes, system calls
 Built in this order. A box is ticked only once the stage builds and passes its test.
 
 - [x] **1. Prompt:** show the current directory and read a line of input
-- [ ] **2. `pwd`:** print the working directory using `getcwd()`
+- [x] **2. `pwd`:** print the working directory using `getcwd()`
 - [ ] **3. `cd`:** change directory using `chdir()`; no argument goes to `$HOME`
 - [ ] **4. External commands:** run programs such as `ls` using `fork()`, `execvp()` and `waitpid()`
 - [ ] **5. `exit`:** quit, with an optional status code
