@@ -115,15 +115,15 @@ int main(void)
         if (has_nonspace(line))
             history_add(line);
 
-        Command cmd;
-        int parsed = parse_line(line, &cmd);
+        Pipeline pipeline;
+        int parsed = parse_line(line, &pipeline);
         free(line);
         if (parsed == -1)
             continue;
 
         int should_exit = 0;
-        int status = execute_command(&cmd, &should_exit);
-        free_command(&cmd);
+        int status = execute_pipeline(&pipeline, &should_exit);
+        free_pipeline(&pipeline);
         if (should_exit) {
             history_free();
             return status;

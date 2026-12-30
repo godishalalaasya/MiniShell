@@ -27,15 +27,20 @@ typedef struct {
     size_t redir_count;
 } Command;
 
-/*
- * Parse a line into a command (arguments plus redirections). Returns 0 on
- * success and -1 on syntax or allocation error. The caller releases the
- * command with free_command().
- */
-int parse_line(const char *line, Command *cmd);
+typedef struct {
+    Command *commands;
+    size_t command_count;
+} Pipeline;
 
-/* Free the memory owned by a Command. */
-void free_command(Command *cmd);
+/*
+ * Parse a line into a pipeline of commands (each with arguments and
+ * redirections). Returns 0 on success and -1 on syntax or allocation error.
+ * The caller releases the pipeline with free_pipeline().
+ */
+int parse_line(const char *line, Pipeline *pipeline);
+
+/* Free the memory owned by a Pipeline. */
+void free_pipeline(Pipeline *pipeline);
 
 /* Return 1 if name is a built-in command, 0 otherwise. */
 int is_builtin(const char *name);
@@ -47,11 +52,10 @@ int is_builtin(const char *name);
 int run_builtin(char **argv, int *should_exit);
 
 /*
- * Run a command: built-in, external program, or redirection-only command.
- * Sets *should_exit to 1 when the shell should terminate. Returns the
- * command's exit status.
+ * Run a pipeline of commands. Sets *should_exit to 1 when the shell should
+ * terminate. Returns the exit status of the last command in the pipeline.
  */
-int execute_command(const Command *cmd, int *should_exit);
+int execute_pipeline(const Pipeline *pipeline, int *should_exit);
 
 /* Load history from ~/.minishell_history into memory. */
 void history_load(void);

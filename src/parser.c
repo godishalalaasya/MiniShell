@@ -14,7 +14,7 @@ static void free_argv(char **argv)
     free(argv);
 }
 
-void free_command(Command *cmd)
+static void free_command(Command *cmd)
 {
     if (cmd == NULL)
         return;
@@ -26,6 +26,40 @@ void free_command(Command *cmd)
     cmd->argc = 0;
     cmd->redirs = NULL;
     cmd->redir_count = 0;
+}
+
+void free_pipeline(Pipeline *pipeline)
+{
+    if (pipeline == NULL)
+        return;
+    for (size_t i = 0; i < pipeline->command_count; i++)
+        free_command(&pipeline->commands[i]);
+    free(pipeline->commands);
+    pipeline->commands = NULL;
+    pipeline->command_count = 0;
+}
+
+static Command *append_command(Pipeline *pipeline, size_t *capacity)
+{
+    if (pipeline->command_count == *capacity) {
+        size_t new_capacity = (*capacity == 0) ? 4 : *capacity * 2;
+        Command *new_commands =
+            realloc(pipeline->commands, new_capacity * sizeof(*new_commands));
+        if (new_commands == NULL) {
+            perror("realloc");
+            return NULL;
+        }
+        pipeline->commands = new_commands;
+        *capacity = new_capacity;
+    }
+
+    Command *cmd = &pipeline->commands[pipeline->command_count];
+    cmd->argv = NULL;
+    cmd->argc = 0;
+    cmd->redirs = NULL;
+    cmd->redir_count = 0;
+    pipeline->command_count++;
+    return cmd;
 }
 
 static int append_arg(char ***argv, size_t *count, size_t *capacity,
@@ -76,7 +110,7 @@ static int append_redir(Command *cmd, RedirType type, const char *target)
 
 /*
  * Parse one word starting at *p, honouring quotes and backslash escapes.
- * Stops at whitespace or an unquoted redirection operator.
+ * Stops at whitespace or an unquoted operator (<, >, |).
  * Returns 1 if a word was parsed (possibly empty from ""), 0 if no word was
  * present, and -1 on an unmatched quote.
  */
@@ -86,7 +120,7 @@ static int parse_word(const char **p, char *token)
     int started = 0;
 
     while (**p != '\0' && !isspace((unsigned char)**p) && **p != '<' &&
-           **p != '>') {
+           **p != '>' && **p != '|') {
         if (**p == '\'' || **p == '"') {
             char quote = **p;
             (*p)++;
@@ -117,12 +151,10 @@ static int parse_word(const char **p, char *token)
     return started ? 1 : 0;
 }
 
-int parse_line(const char *line, Command *cmd)
+int parse_line(const char *line, Pipeline *pipeline)
 {
-    cmd->argv = NULL;
-    cmd->argc = 0;
-    cmd->redirs = NULL;
-    cmd->redir_count = 0;
+    pipeline->commands = NULL;
+    pipeline->command_count = 0;
 
     size_t line_len = strlen(line);
     char *token = malloc(line_len + 1);
@@ -131,14 +163,34 @@ int parse_line(const char *line, Command *cmd)
         return -1;
     }
 
+    size_t pipeline_capacity = 0;
     size_t argv_capacity = 0;
     const char *p = line;
+
+    Command *cmd = append_command(pipeline, &pipeline_capacity);
+    if (cmd == NULL) {
+        free(token);
+        free_pipeline(pipeline);
+        return -1;
+    }
 
     while (*p != '\0') {
         while (*p != '\0' && isspace((unsigned char)*p))
             p++;
         if (*p == '\0')
             break;
+
+        if (*p == '|') {
+            p++;
+            argv_capacity = 0;
+            cmd = append_command(pipeline, &pipeline_capacity);
+            if (cmd == NULL) {
+                free(token);
+                free_pipeline(pipeline);
+                return -1;
+            }
+            continue;
+        }
 
         if (*p == '<' || *p == '>') {
             RedirType type;
@@ -155,24 +207,32 @@ int parse_line(const char *line, Command *cmd)
 
             while (*p != '\0' && isspace((unsigned char)*p))
                 p++;
-            if (*p == '\0' || *p == '<' || *p == '>') {
+            if (*p == '\0' || *p == '<' || *p == '>' || *p == '|') {
                 fprintf(stderr,
                         "minishell: syntax error: expected filename after "
                         "redirection\n");
                 free(token);
-                free_command(cmd);
+                free_pipeline(pipeline);
                 return -1;
             }
 
             int result = parse_word(&p, token);
             if (result == -1) {
                 free(token);
-                free_command(cmd);
+                free_pipeline(pipeline);
                 return -1;
             }
-            if (result == 0 || append_redir(cmd, type, token) == -1) {
+            if (result == 0) {
+                fprintf(stderr,
+                        "minishell: syntax error: expected filename after "
+                        "redirection\n");
                 free(token);
-                free_command(cmd);
+                free_pipeline(pipeline);
+                return -1;
+            }
+            if (append_redir(cmd, type, token) == -1) {
+                free(token);
+                free_pipeline(pipeline);
                 return -1;
             }
             continue;
@@ -181,17 +241,33 @@ int parse_line(const char *line, Command *cmd)
         int result = parse_word(&p, token);
         if (result == -1) {
             free(token);
-            free_command(cmd);
+            free_pipeline(pipeline);
             return -1;
         }
         if (result == 1 &&
             append_arg(&cmd->argv, &cmd->argc, &argv_capacity, token) == -1) {
             free(token);
-            free_command(cmd);
+            free_pipeline(pipeline);
             return -1;
         }
     }
 
     free(token);
+
+    if (pipeline->command_count == 1) {
+        Command *only = &pipeline->commands[0];
+        if (only->argc == 0 && only->redir_count == 0)
+            return 0;
+    } else {
+        for (size_t i = 0; i < pipeline->command_count; i++) {
+            Command *part = &pipeline->commands[i];
+            if (part->argc == 0 && part->redir_count == 0) {
+                fprintf(stderr,
+                        "minishell: syntax error: unexpected '|'\n");
+                free_pipeline(pipeline);
+                return -1;
+            }
+        }
+    }
     return 0;
 }
