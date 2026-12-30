@@ -115,19 +115,15 @@ int main(void)
         if (has_nonspace(line))
             history_add(line);
 
-        char **argv = NULL;
-        int argc = parse_line(line, &argv);
+        Command cmd;
+        int parsed = parse_line(line, &cmd);
         free(line);
-        if (argc < 0)
-            continue;
-        if (argc == 0)
+        if (parsed == -1)
             continue;
 
         int should_exit = 0;
-        int status = run_builtin(argv, &should_exit);
-        if (status == -1)
-            status = execute_external(argv);
-        free_argv(argv);
+        int status = execute_command(&cmd, &should_exit);
+        free_command(&cmd);
         if (should_exit) {
             history_free();
             return status;

@@ -56,6 +56,12 @@ static int builtin_exit(char **argv, int *should_exit)
     return status;
 }
 
+int is_builtin(const char *name)
+{
+    return strcmp(name, "pwd") == 0 || strcmp(name, "cd") == 0 ||
+           strcmp(name, "history") == 0 || strcmp(name, "exit") == 0;
+}
+
 int run_builtin(char **argv, int *should_exit)
 {
     *should_exit = 0;
