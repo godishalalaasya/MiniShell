@@ -1,5 +1,6 @@
 #include "minishell.h"
 
+#include <ctype.h>
 #include <errno.h>
 #include <signal.h>
 #include <stdio.h>
@@ -60,15 +61,28 @@ static int install_sigint_handler(void)
     return 0;
 }
 
+static int has_nonspace(const char *line)
+{
+    for (; *line != '\0'; line++) {
+        if (!isspace((unsigned char)*line))
+            return 1;
+    }
+    return 0;
+}
+
 int main(void)
 {
     if (install_sigint_handler() == -1)
         return 1;
 
+    history_load();
+
     for (;;) {
         char *cwd = get_cwd();
-        if (cwd == NULL)
+        if (cwd == NULL) {
+            history_free();
             return 1;
+        }
         printf("%s$ ", cwd);
         fflush(stdout);
         free(cwd);
@@ -91,11 +105,15 @@ int main(void)
             }
             perror("getline");
             free(line);
+            history_free();
             return 1;
         }
 
         if (length > 0 && line[length - 1] == '\n')
             line[length - 1] = '\0';
+
+        if (has_nonspace(line))
+            history_add(line);
 
         char **argv = NULL;
         int argc = parse_line(line, &argv);
@@ -110,9 +128,12 @@ int main(void)
         if (status == -1)
             status = execute_external(argv);
         free_argv(argv);
-        if (should_exit)
+        if (should_exit) {
+            history_free();
             return status;
+        }
     }
 
+    history_free();
     return 0;
 }

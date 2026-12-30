@@ -31,4 +31,16 @@ int run_builtin(char **argv, int *should_exit);
  */
 int execute_external(char **argv);
 
+/* Load history from ~/.minishell_history into memory. */
+void history_load(void);
+
+/* Add a line to history in memory and append it to ~/.minishell_history. */
+void history_add(const char *line);
+
+/* Print all history entries, numbered from 1. */
+void history_print(void);
+
+/* Release all memory held by the history module. */
+void history_free(void);
+
 #endif /* MINISHELL_H */

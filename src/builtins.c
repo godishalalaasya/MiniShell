@@ -34,7 +34,7 @@ static int builtin_exit(char **argv, int *should_exit)
 {
     int status = 0;
 
-    if (argv[2] != NULL) {
+    if (argv[1] != NULL && argv[2] != NULL) {
         fprintf(stderr, "minishell: exit: too many arguments\n");
         return 1;
     }
@@ -70,6 +70,10 @@ int run_builtin(char **argv, int *should_exit)
     }
     if (strcmp(argv[0], "cd") == 0)
         return builtin_cd(argv);
+    if (strcmp(argv[0], "history") == 0) {
+        history_print();
+        return 0;
+    }
     if (strcmp(argv[0], "exit") == 0)
         return builtin_exit(argv, should_exit);
     return -1;
