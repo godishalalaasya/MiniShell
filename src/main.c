@@ -105,11 +105,13 @@ int main(void)
         if (argc == 0)
             continue;
 
-        int status = run_builtin(argv);
+        int should_exit = 0;
+        int status = run_builtin(argv, &should_exit);
         if (status == -1)
             status = execute_external(argv);
-        (void)status;
         free_argv(argv);
+        if (should_exit)
+            return status;
     }
 
     return 0;

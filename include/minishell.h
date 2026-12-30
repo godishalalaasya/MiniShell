@@ -20,9 +20,9 @@ void free_argv(char **argv);
 
 /*
  * Run a built-in command. Returns the command's exit status, or -1 if argv[0]
- * is not a built-in.
+ * is not a built-in. Sets *should_exit to 1 when the shell should terminate.
  */
-int run_builtin(char **argv);
+int run_builtin(char **argv, int *should_exit);
 
 /*
  * Run an external command by forking and executing it. Returns the command's

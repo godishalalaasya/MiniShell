@@ -10,7 +10,7 @@ Built in this order. A box is ticked only once the stage builds and passes its t
 - [x] **2. `pwd`:** print the working directory using `getcwd()`
 - [x] **3. `cd`:** change directory using `chdir()`; no argument goes to `$HOME`
 - [x] **4. External commands:** run programs such as `ls` using `fork()`, `execvp()` and `waitpid()`
-- [ ] **5. `exit`:** quit, with an optional status code
+- [x] **5. `exit`:** quit, with an optional status code
 - [ ] **6. History:** a `history` command, saved to `~/.minishell_history`
 - [ ] **7. Redirection:** `<`, `>` and `>>` using `open()` and `dup2()`
 - [ ] **8. Pipes:** one or more, e.g. `ls | grep txt | wc -l`
