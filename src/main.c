@@ -107,7 +107,8 @@ int main(void)
 
         int status = run_builtin(argv);
         if (status == -1)
-            fprintf(stderr, "minishell: %s: command not found\n", argv[0]);
+            status = execute_external(argv);
+        (void)status;
         free_argv(argv);
     }
 

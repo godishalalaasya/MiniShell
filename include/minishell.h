@@ -24,4 +24,11 @@ void free_argv(char **argv);
  */
 int run_builtin(char **argv);
 
+/*
+ * Run an external command by forking and executing it. Returns the command's
+ * exit status (128 + signal number if it was killed by a signal), or 1 if the
+ * process could not be started.
+ */
+int execute_external(char **argv);
+
 #endif /* MINISHELL_H */
